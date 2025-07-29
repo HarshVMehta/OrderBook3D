@@ -3,16 +3,8 @@
 import React, { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment } from '@react-three/drei';
-import { 
-  OrderbookMesh, 
-  PressureZoneVisualizer, 
-  GridHelper, 
-  AxesHelper,
-  DataPoints,
-  PriceLabels 
-} from './OrderbookMesh';
+import { Enhanced3DOrderbook } from './OrderbookMesh';
 import { ProcessedOrderbookData, PressureZone, CameraSettings } from '@/types/orderbook';
-import { OrderbookDataProcessor } from '@/utils/orderbookProcessor';
 
 interface OrderbookScene3DProps {
   data: ProcessedOrderbookData | null;
@@ -31,23 +23,8 @@ export const OrderbookScene3D: React.FC<OrderbookScene3DProps> = ({
   cameraSettings,
   theme
 }) => {
-  const { meshData, chartPoints } = React.useMemo(() => {
-    if (!data) {
-      return { meshData: null, chartPoints: [] };
-    }
-
-    const processor = new OrderbookDataProcessor();
-    const points = processor.generateChartPoints(data);
-    const mesh = processor.generateMeshData(points);
-    
-    return {
-      meshData: mesh,
-      chartPoints: points
-    };
-  }, [data]);
-
   const backgroundColor = theme === 'dark' ? '#0f0f23' : '#ffffff';
-  const ambientLightIntensity = theme === 'dark' ? 0.3 : 0.6;
+  const ambientLightIntensity = theme === 'dark' ? 0.4 : 0.8;
   const directionalLightIntensity = theme === 'dark' ? 0.8 : 1.0;
 
   return (
@@ -62,64 +39,42 @@ export const OrderbookScene3D: React.FC<OrderbookScene3DProps> = ({
         }}
       >
         <Suspense fallback={null}>
-          {/* Lighting */}
+          {/* Enhanced Lighting for 3D Orderbook */}
           <ambientLight intensity={ambientLightIntensity} />
           <directionalLight 
             position={[10, 10, 5]} 
-            intensity={directionalLightIntensity}
+            intensity={0.8}
             castShadow
           />
           <pointLight position={[-10, -10, -10]} intensity={0.3} />
+          <pointLight position={[10, -10, 10]} intensity={0.2} color="#4ade80" />
+          <pointLight position={[-10, 10, -10]} intensity={0.2} color="#ef4444" />
 
           {/* Environment */}
           <Environment preset={theme === 'dark' ? 'night' : 'dawn'} />
 
-          {/* Grid and Axes */}
-          <GridHelper size={20} divisions={20} />
-          <AxesHelper size={8} />
-
-          {/* Orderbook Data Visualization */}
-          {meshData && (
-            <>
-              <OrderbookMesh 
-                meshData={meshData.bids} 
-                opacity={0.7}
-              />
-              <OrderbookMesh 
-                meshData={meshData.asks} 
-                opacity={0.7}
-              />
-            </>
-          )}
-
-          {/* Data Points */}
-          {chartPoints.length > 0 && (
-            <DataPoints points={chartPoints} animate={autoRotate} />
-          )}
-
-          {/* Pressure Zones */}
-          {showPressureZones && data && (
-            <PressureZoneVisualizer 
-              zones={pressureZones} 
-              priceRange={data.priceRange} 
+          {/* Enhanced 3D Orderbook Visualization */}
+          {data && data.bids.length > 0 && data.asks.length > 0 && (
+            <Enhanced3DOrderbook 
+              data={data}
+              autoRotate={autoRotate}
+              timeDepth={15}
             />
           )}
 
-          {/* Price Labels */}
-          {data && (
-            <PriceLabels priceRange={data.priceRange} steps={5} />
-          )}
-
-          {/* Camera Controls */}
+          {/* Interactive Camera Controls */}
           <OrbitControls
             enablePan={true}
             enableZoom={true}
             enableRotate={true}
-            autoRotate={autoRotate}
-            autoRotateSpeed={1.5}
+            autoRotate={false} // We handle rotation in Enhanced3DOrderbook
+            maxDistance={50}
+            minDistance={5}
             maxPolarAngle={Math.PI}
             minPolarAngle={0}
             target={cameraSettings.target}
+            enableDamping={true}
+            dampingFactor={0.05}
           />
 
           {/* Custom Camera */}
@@ -134,13 +89,11 @@ export const OrderbookScene3D: React.FC<OrderbookScene3DProps> = ({
       </Canvas>
 
       {/* Loading Overlay */}
-      <Suspense fallback={
+      {!data && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-900 bg-opacity-80">
           <div className="text-white text-xl">Loading 3D Visualization...</div>
         </div>
-      }>
-        {/* This ensures the fallback is shown while Three.js loads */}
-      </Suspense>
+      )}
     </div>
   );
 };

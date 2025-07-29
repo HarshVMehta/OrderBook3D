@@ -26,9 +26,9 @@ const defaultSettings: VisualizationSettings = {
 };
 
 const defaultCameraSettings: CameraSettings = {
-  position: [15, 10, 15],
-  target: [0, 0, 0],
-  fov: 75,
+  position: [20, 15, 20], // Better position for 3D orderbook viewing
+  target: [0, 3, 0], // Look slightly up to see the bars better
+  fov: 60, // Wider field of view
   near: 0.1,
   far: 1000
 };
@@ -105,19 +105,20 @@ export default function OrderbookVisualizerPage() {
       {!isConnected && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-900 bg-opacity-80 z-30">
           <div className="bg-gray-800 text-white p-8 rounded-lg shadow-xl max-w-md text-center">
-            <h2 className="text-xl font-bold mb-4">Welcome to Orderbook 3D</h2>
+            <h2 className="text-xl font-bold mb-4">3D Orderbook Visualizer</h2>
             <p className="mb-4 text-gray-300">
-              This application visualizes cryptocurrency orderbook data in real-time 3D.
+              Experience cryptocurrency orderbook data in an interactive 3D environment.
             </p>
             <ul className="text-left text-sm text-gray-400 mb-6 space-y-2">
-              <li>• <strong>X-axis:</strong> Price levels</li>
-              <li>• <strong>Y-axis:</strong> Order quantities</li>
-              <li>• <strong>Z-axis:</strong> Time depth</li>
-              <li>• <strong>Green:</strong> Bid orders (buy)</li>
-              <li>• <strong>Red:</strong> Ask orders (sell)</li>
+              <li>• <strong>X-axis:</strong> Price levels (left-right)</li>
+              <li>• <strong>Y-axis:</strong> Order quantities (height)</li>
+              <li>• <strong>Z-axis:</strong> Time depth (front-back)</li>
+              <li>• <strong>Green bars:</strong> Bid orders (buy side)</li>
+              <li>• <strong>Red bars:</strong> Ask orders (sell side)</li>
+              <li>• <strong>Controls:</strong> Click + drag to rotate, scroll to zoom</li>
             </ul>
             <p className="text-sm text-gray-300 mb-4">
-              Click the settings icon in the top-left to configure the visualization and connect to live data. If live data is unavailable, the app will automatically switch to demo mode with simulated orderbook data.
+              The visualization auto-rotates around the time axis to showcase the temporal dimension. Use mouse controls for detailed exploration.
             </p>
             <button
               onClick={connect}
