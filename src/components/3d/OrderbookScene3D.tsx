@@ -3,7 +3,7 @@
 import React, { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment } from '@react-three/drei';
-import { Enhanced3DOrderbook } from './OrderbookMesh';
+import SmoothTransitionOrderbook from './SmoothTransitionOrderbook';
 import { ProcessedOrderbookData, PressureZone, CameraSettings } from '@/types/orderbook';
 
 interface OrderbookScene3DProps {
@@ -53,12 +53,16 @@ export const OrderbookScene3D: React.FC<OrderbookScene3DProps> = ({
           {/* Environment */}
           <Environment preset={theme === 'dark' ? 'night' : 'dawn'} />
 
-          {/* Enhanced 3D Orderbook Visualization */}
+          {/* Enhanced 3D Orderbook Visualization with Pressure Zones */}
           {data && data.bids.length > 0 && data.asks.length > 0 && (
-            <Enhanced3DOrderbook 
+            <SmoothTransitionOrderbook 
               data={data}
               autoRotate={autoRotate}
               timeDepth={15}
+              showPressureZones={showPressureZones}
+              showHeatmap={showPressureZones}
+              showAxisLabels={false}
+              transitionDuration={0.3}
             />
           )}
 

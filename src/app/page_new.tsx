@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { OrderbookScene3D, PerformanceStats } from '@/components/3d/OrderbookScene3D';
 import { ControlPanel, DataStats } from '@/components/ui/ControlPanel';
-import useOrderbook from '@/hooks/useOrderbook_simple';
+import PressureZoneStats from '@/components/ui/PressureZoneStats';
+import { useOrderbook } from '@/hooks/useOrderbook_simple';
 import { VisualizationSettings, CameraSettings } from '@/types/orderbook';
 
 const defaultSettings: VisualizationSettings = {
@@ -39,17 +40,25 @@ export default function OrderbookVisualizerPage() {
 
   const {
     data,
-    pressureZones,
-    connectionStatus,
-    isConnected,
+    connectionState,
     error,
+    pressureZones,
+    pressureAnalysis,
     connect,
-    disconnect,
-    stats
-  } = useOrderbook(settings);
+    disconnect
+  } = useOrderbook();
+
+  // Create derived values to match the old interface
+  const isConnected = connectionState === 'connected';
+  const connectionStatus = connectionState;
+  const stats = null; // No stats in the new interface
 
   const handleSettingsChange = (newSettings: Partial<VisualizationSettings>) => {
     setSettings(prev => ({ ...prev, ...newSettings }));
+  };
+
+  const handleConnect = () => {
+    connect(); // Call without parameters
   };
 
   return (
@@ -84,6 +93,12 @@ export default function OrderbookVisualizerPage() {
       {/* Performance Monitor */}
       <PerformanceStats />
 
+      {/* Pressure Zone Analysis */}
+      <PressureZoneStats 
+        analysis={pressureAnalysis}
+        className="absolute top-4 right-4 w-80 max-h-96 overflow-y-auto z-10"
+      />
+
       {/* Main 3D Scene */}
       <OrderbookScene3D
         data={data}
@@ -113,7 +128,7 @@ export default function OrderbookVisualizerPage() {
               Click the settings icon in the top-left to configure the visualization and connect to live data.
             </p>
             <button
-              onClick={connect}
+              onClick={handleConnect}
               disabled={connectionStatus === 'connecting'}
               className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white px-6 py-2 rounded-lg transition-colors"
             >

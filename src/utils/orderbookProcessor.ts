@@ -247,31 +247,119 @@ export class OrderbookDataProcessor {
 
     // Analyze bid pressure (support levels)
     const bidClusters = this.findClusters(data.bids);
-    bidClusters.forEach(cluster => {
+    bidClusters.forEach((cluster, index) => {
       zones.push({
+        id: `support_${cluster.price}_${Date.now()}_${index}`,
         type: 'support',
+        pressureType: 'support',
         price: cluster.price,
+        centerPrice: cluster.price,
+        minPrice: cluster.price - (cluster.price * 0.001), // 0.1% range
+        maxPrice: cluster.price + (cluster.price * 0.001),
         strength: cluster.strength,
-        volume: cluster.volume
+        intensity: Math.min(cluster.strength, 1),
+        volume: cluster.volume,
+        totalVolume: cluster.volume,
+        averageQuantity: cluster.volume / cluster.orderCount,
+        orderCount: cluster.orderCount,
+        side: 'bid',
+        timestamp: Date.now(),
+        isActive: true
       });
     });
 
     // Analyze ask pressure (resistance levels)
     const askClusters = this.findClusters(data.asks);
-    askClusters.forEach(cluster => {
+    askClusters.forEach((cluster, index) => {
       zones.push({
+        id: `resistance_${cluster.price}_${Date.now()}_${index}`,
         type: 'resistance',
+        pressureType: 'resistance',
         price: cluster.price,
+        centerPrice: cluster.price,
+        minPrice: cluster.price - (cluster.price * 0.001), // 0.1% range
+        maxPrice: cluster.price + (cluster.price * 0.001),
         strength: cluster.strength,
-        volume: cluster.volume
+        intensity: Math.min(cluster.strength, 1),
+        volume: cluster.volume,
+        totalVolume: cluster.volume,
+        averageQuantity: cluster.volume / cluster.orderCount,
+        orderCount: cluster.orderCount,
+        side: 'ask',
+        timestamp: Date.now(),
+        isActive: true
       });
     });
+
+    // Add volume spike detection
+    const volumeSpikes = this.detectVolumeSpikes(data);
+    zones.push(...volumeSpikes);
 
     return zones.sort((a, b) => b.strength - a.strength);
   }
 
-  private findClusters(orders: OrderbookEntry[]): Array<{price: number, strength: number, volume: number}> {
-    const clusters: Array<{price: number, strength: number, volume: number}> = [];
+  private detectVolumeSpikes(data: ProcessedOrderbookData): PressureZone[] {
+    const spikes: PressureZone[] = [];
+    const allOrders = [...data.bids, ...data.asks];
+    
+    // Calculate average volume
+    const totalVolume = allOrders.reduce((sum, order) => sum + order.quantity, 0);
+    const averageVolume = totalVolume / allOrders.length;
+    const spikeThreshold = averageVolume * 2.5; // 2.5x average is considered a spike
+
+    // Check bids for spikes
+    data.bids.forEach((bid, index) => {
+      if (bid.quantity > spikeThreshold) {
+        spikes.push({
+          id: `spike_bid_${bid.price}_${Date.now()}_${index}`,
+          type: 'support',
+          pressureType: 'accumulation',
+          price: bid.price,
+          centerPrice: bid.price,
+          minPrice: bid.price - (bid.price * 0.0005),
+          maxPrice: bid.price + (bid.price * 0.0005),
+          strength: Math.min(bid.quantity / spikeThreshold, 1),
+          intensity: Math.min(bid.quantity / (spikeThreshold * 2), 1),
+          volume: bid.quantity,
+          totalVolume: bid.quantity,
+          averageQuantity: bid.quantity,
+          orderCount: 1,
+          side: 'bid',
+          timestamp: bid.timestamp,
+          isActive: true
+        });
+      }
+    });
+
+    // Check asks for spikes
+    data.asks.forEach((ask, index) => {
+      if (ask.quantity > spikeThreshold) {
+        spikes.push({
+          id: `spike_ask_${ask.price}_${Date.now()}_${index}`,
+          type: 'resistance',
+          pressureType: 'distribution',
+          price: ask.price,
+          centerPrice: ask.price,
+          minPrice: ask.price - (ask.price * 0.0005),
+          maxPrice: ask.price + (ask.price * 0.0005),
+          strength: Math.min(ask.quantity / spikeThreshold, 1),
+          intensity: Math.min(ask.quantity / (spikeThreshold * 2), 1),
+          volume: ask.quantity,
+          totalVolume: ask.quantity,
+          averageQuantity: ask.quantity,
+          orderCount: 1,
+          side: 'ask',
+          timestamp: ask.timestamp,
+          isActive: true
+        });
+      }
+    });
+
+    return spikes;
+  }
+
+  private findClusters(orders: OrderbookEntry[]): Array<{price: number, strength: number, volume: number, orderCount: number}> {
+    const clusters: Array<{price: number, strength: number, volume: number, orderCount: number}> = [];
     const priceRange = 0.01; // 1% price clustering
 
     orders.forEach(order => {
@@ -281,12 +369,16 @@ export class OrderbookDataProcessor {
 
       if (existingCluster) {
         existingCluster.volume += order.quantity;
+        existingCluster.orderCount += 1;
         existingCluster.strength = existingCluster.volume / orders.length;
+        // Update price to weighted average
+        existingCluster.price = (existingCluster.price + order.price) / 2;
       } else {
         clusters.push({
           price: order.price,
           strength: order.quantity / orders.length,
-          volume: order.quantity
+          volume: order.quantity,
+          orderCount: 1
         });
       }
     });

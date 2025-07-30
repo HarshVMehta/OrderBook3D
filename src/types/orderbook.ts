@@ -1,5 +1,7 @@
 // Types for orderbook data structures
 
+export type ConnectionState = 'connected' | 'connecting' | 'disconnected' | 'error';
+
 export interface OrderbookEntry {
   price: number;
   quantity: number;
@@ -49,10 +51,22 @@ export interface VenueConfig {
 }
 
 export interface PressureZone {
+  id: string;
   type: 'support' | 'resistance';
+  pressureType: 'support' | 'resistance' | 'accumulation' | 'distribution';
   price: number;
+  centerPrice: number;
+  minPrice: number;
+  maxPrice: number;
   strength: number;
+  intensity: number; // 0-1 scale
   volume: number;
+  totalVolume: number;
+  averageQuantity: number;
+  orderCount: number;
+  side: 'bid' | 'ask';
+  timestamp: number;
+  isActive: boolean;
 }
 
 export interface VisualizationSettings {
